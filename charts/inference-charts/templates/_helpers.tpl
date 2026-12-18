@@ -66,7 +66,7 @@ app.kubernetes.io/component: {{.Values.inference.serviceName}}
 
 {{- define "inference-charts.modelParameters" -}}
 {{- $modelParameters := .Values.modelParameters -}}
-{{- $nativeDecisionServer := has .Values.inference.framework (list "kev" "strands-decider" "surogate" "decider") -}}
+{{- $nativeDecisionServer := has .Values.inference.framework (list "kev" "strands-decider" "surogate" "decider" "pplx-decider") -}}
 {{- $args := list -}}
 {{ $tpsize := 1 -}}
 {{- range $key, $value := $modelParameters -}}
@@ -221,7 +221,7 @@ python3 -m pip install --no-cache-dir{{ with .indexUrl }} --index-url {{ . | squ
 {{- end }}
 python3 -c 'import torch; assert torch.cuda.is_available(), "CUDA is unavailable"; print("CUDA preflight:", torch.cuda.get_device_name(0))'
 {{- /* decider and decision-vllm load the model through vLLM, which downloads it itself. */}}
-{{- if and (not .Values.modelPath) (has $framework (list "kev" "strands-decider" "surogate")) }}
+{{- if and (not .Values.modelPath) (has $framework (list "kev" "strands-decider" "surogate" "pplx-decider")) }}
 python3 -c 'from huggingface_hub import snapshot_download; snapshot_download(repo_id="{{ .Values.model }}",{{ with $dm.revision }} revision="{{ . }}",{{ end }} local_dir="/models/checkpoint")'
 {{- end }}
 {{- $params := include "inference-charts.modelParameters" . | trim }}
@@ -240,6 +240,11 @@ if [[ -z "${DECIDER_MODEL:-}" ]]; then
 fi
 {{- end }}
 exec uvicorn decider.serve_vllm:app --host 0.0.0.0 --port {{ $dm.containerPort }}{{ with $params }} {{ . }}{{ end }}
+{{- else if eq $framework "pplx-decider" }}
+cat > /tmp/pplx-decider-server.py <<'PPLX_DECIDER_SERVER'
+{{ .Files.Get "files/pplx_decider_server.py" | trimSuffix "\n" }}
+PPLX_DECIDER_SERVER
+exec python3 /tmp/pplx-decider-server.py --checkpoint {{ $checkpoint }} --model-name {{ .Values.model | squote }} --host 0.0.0.0 --port {{ $dm.containerPort }}{{ with $params }} {{ . }}{{ end }}
 {{- else }}
 exec vllm serve {{ (.Values.modelPath | default .Values.model) | squote }}{{ with $dm.revision }} --revision {{ . }}{{ end }} --host 0.0.0.0 --port {{ $dm.containerPort }}{{ with $params }} {{ . }}{{ end }}
 {{- end }}

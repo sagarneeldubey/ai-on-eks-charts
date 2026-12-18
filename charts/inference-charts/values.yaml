@@ -58,9 +58,9 @@ llamaCpp:
     periodSeconds: 10
     failureThreshold: 180
 
-# Decision-model servers (framework: kev, strands-decider, surogate, decider, or decision-vllm) settings.
+# Decision-model servers (framework: kev, strands-decider, surogate, decider, decision-vllm, or pplx-decider) settings.
 # The pod starts from a CUDA/Python base image, pip-installs the pinned server packages, checks CUDA,
-# then execs the server. kev, strands-decider, and surogate first download the model snapshot into
+# then execs the server. kev, strands-decider, surogate and pplx-decider first download the model snapshot into
 # /models/checkpoint; decider (uvicorn decider.serve_vllm:app) and decision-vllm (vllm serve) let vLLM
 # download it. GPU only.
 decisionModel:
@@ -143,7 +143,7 @@ inference:
   # graviton runs on ARM64 CPU instances (no GPU/Neuron device plugin), e.g. llama.cpp or CPU vLLM builds.
   accelerator: gpu
 
-  # Framework type: vllm, sglang, ray-vllm, triton-vllm, aibrix, lws-vllm, llama-cpp, kev, strands-decider, surogate, decider, decision-vllm, diffusers, nim-container, or nim-operator
+  # Framework type: vllm, sglang, ray-vllm, triton-vllm, aibrix, lws-vllm, llama-cpp, kev, strands-decider, surogate, decider, decision-vllm, pplx-decider, diffusers, nim-container, or nim-operator
   framework:
 
   #Ray Specific Options
